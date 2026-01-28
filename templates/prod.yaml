@@ -1,0 +1,13 @@
+# Production environment quota template
+# 3x development limits for production workloads
+
+quota:
+  cpu: "12"
+  memory: "24Gi"
+  pods: "60"
+
+limits:
+  container_default_cpu: "500m"
+  container_default_memory: "512Mi"
+  container_max_cpu: "4"
+  container_max_memory: "8Gi"

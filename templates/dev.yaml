@@ -1,0 +1,13 @@
+# Development environment quota template
+# Moderate limits for development workloads
+
+quota:
+  cpu: "4"
+  memory: "8Gi"
+  pods: "20"
+
+limits:
+  container_default_cpu: "500m"
+  container_default_memory: "512Mi"
+  container_max_cpu: "2"
+  container_max_memory: "4Gi"

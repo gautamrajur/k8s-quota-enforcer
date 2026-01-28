@@ -1,0 +1,118 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: quota-enforcer-alerts
+  namespace: monitoring
+  labels:
+    app: quota-enforcer
+    prometheus: kube-prometheus
+spec:
+  groups:
+    - name: namespace-quota-alerts
+      rules:
+        # CPU quota warnings
+        - alert: NamespaceCPUQuotaWarning
+          expr: |
+            sum by (namespace) (
+              kube_resourcequota{resource="limits.cpu", type="used"}
+            ) / sum by (namespace) (
+              kube_resourcequota{resource="limits.cpu", type="hard"}
+            ) * 100 > 85
+          for: 5m
+          labels:
+            severity: warning
+            category: quota
+          annotations:
+            summary: "Namespace {{ $labels.namespace }} approaching CPU quota"
+            description: "Namespace {{ $labels.namespace }} is using {{ printf \"%.1f\" $value }}% of its CPU quota."
+            runbook_url: "https://wiki.example.com/runbooks/quota-warning"
+
+        - alert: NamespaceCPUQuotaCritical
+          expr: |
+            sum by (namespace) (
+              kube_resourcequota{resource="limits.cpu", type="used"}
+            ) / sum by (namespace) (
+              kube_resourcequota{resource="limits.cpu", type="hard"}
+            ) * 100 > 95
+          for: 2m
+          labels:
+            severity: critical
+            category: quota
+          annotations:
+            summary: "Namespace {{ $labels.namespace }} near CPU quota limit"
+            description: "Namespace {{ $labels.namespace }} is using {{ printf \"%.1f\" $value }}% of its CPU quota. New deployments may fail."
+            runbook_url: "https://wiki.example.com/runbooks/quota-critical"
+
+        # Memory quota warnings
+        - alert: NamespaceMemoryQuotaWarning
+          expr: |
+            sum by (namespace) (
+              kube_resourcequota{resource="limits.memory", type="used"}
+            ) / sum by (namespace) (
+              kube_resourcequota{resource="limits.memory", type="hard"}
+            ) * 100 > 85
+          for: 5m
+          labels:
+            severity: warning
+            category: quota
+          annotations:
+            summary: "Namespace {{ $labels.namespace }} approaching memory quota"
+            description: "Namespace {{ $labels.namespace }} is using {{ printf \"%.1f\" $value }}% of its memory quota."
+
+        - alert: NamespaceMemoryQuotaCritical
+          expr: |
+            sum by (namespace) (
+              kube_resourcequota{resource="limits.memory", type="used"}
+            ) / sum by (namespace) (
+              kube_resourcequota{resource="limits.memory", type="hard"}
+            ) * 100 > 95
+          for: 2m
+          labels:
+            severity: critical
+            category: quota
+          annotations:
+            summary: "Namespace {{ $labels.namespace }} near memory quota limit"
+            description: "Namespace {{ $labels.namespace }} is using {{ printf \"%.1f\" $value }}% of its memory quota. New deployments may fail."
+
+        # Pod quota warnings
+        - alert: NamespacePodQuotaWarning
+          expr: |
+            sum by (namespace) (
+              kube_resourcequota{resource="pods", type="used"}
+            ) / sum by (namespace) (
+              kube_resourcequota{resource="pods", type="hard"}
+            ) * 100 > 85
+          for: 5m
+          labels:
+            severity: warning
+            category: quota
+          annotations:
+            summary: "Namespace {{ $labels.namespace }} approaching pod quota"
+            description: "Namespace {{ $labels.namespace }} is using {{ printf \"%.1f\" $value }}% of its pod quota."
+
+        - alert: NamespacePodQuotaCritical
+          expr: |
+            sum by (namespace) (
+              kube_resourcequota{resource="pods", type="used"}
+            ) / sum by (namespace) (
+              kube_resourcequota{resource="pods", type="hard"}
+            ) * 100 > 95
+          for: 2m
+          labels:
+            severity: critical
+            category: quota
+          annotations:
+            summary: "Namespace {{ $labels.namespace }} near pod quota limit"
+            description: "Namespace {{ $labels.namespace }} is using {{ printf \"%.1f\" $value }}% of its pod quota."
+
+        # Kyverno policy violations
+        - alert: KyvernoPolicyViolationHigh
+          expr: |
+            sum(increase(kyverno_policy_results_total{rule_result="fail"}[1h])) > 10
+          for: 5m
+          labels:
+            severity: warning
+            category: policy
+          annotations:
+            summary: "High number of Kyverno policy violations"
+            description: "More than 10 policy violations detected in the last hour. Review deployments for compliance."

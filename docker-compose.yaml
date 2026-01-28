@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ~/.kube/config:/home/appuser/.kube/config:ro
+      - ./templates:/app/templates:ro
+    environment:
+      - KUBECONFIG=/home/appuser/.kube/config
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  # Optional: Run the CLI interactively
+  cli:
+    build: .
+    entrypoint: ["python", "cli.py"]
+    environment:
+      - QUOTA_ENFORCER_API_URL=http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    profiles:
+      - cli

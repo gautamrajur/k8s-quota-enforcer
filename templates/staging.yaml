@@ -1,0 +1,13 @@
+# Staging environment quota template
+# 2x development limits for staging/testing workloads
+
+quota:
+  cpu: "8"
+  memory: "16Gi"
+  pods: "40"
+
+limits:
+  container_default_cpu: "500m"
+  container_default_memory: "512Mi"
+  container_max_cpu: "4"
+  container_max_memory: "8Gi"

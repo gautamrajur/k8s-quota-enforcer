@@ -1,0 +1,95 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: block-privileged-containers
+  annotations:
+    policies.kyverno.io/title: Block Privileged Containers
+    policies.kyverno.io/category: Pod Security
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      This policy blocks the deployment of privileged containers and containers
+      that request host-level access (hostNetwork, hostPID, hostIPC, hostPath).
+      These capabilities pose significant security risks and are rarely needed
+      for standard workloads.
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: deny-privileged-containers
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaceSelector:
+                matchLabels:
+                  managed-by: quota-enforcer
+      validate:
+        message: >-
+          Privileged containers are not allowed. Container '{{request.object.spec.containers[].name}}'
+          has privileged set to true.
+        pattern:
+          spec:
+            containers:
+              - =(securityContext):
+                  =(privileged): "false"
+            =(initContainers):
+              - =(securityContext):
+                  =(privileged): "false"
+
+    - name: deny-host-namespace
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaceSelector:
+                matchLabels:
+                  managed-by: quota-enforcer
+      validate:
+        message: >-
+          Host namespaces (hostNetwork, hostPID, hostIPC) are not allowed for security reasons.
+        pattern:
+          spec:
+            =(hostNetwork): "false"
+            =(hostPID): "false"
+            =(hostIPC): "false"
+
+    - name: deny-host-path
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaceSelector:
+                matchLabels:
+                  managed-by: quota-enforcer
+      validate:
+        message: >-
+          hostPath volumes are not allowed. Use PersistentVolumeClaims instead.
+        pattern:
+          spec:
+            =(volumes):
+              - X(hostPath): "null"
+
+    - name: deny-host-ports
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaceSelector:
+                matchLabels:
+                  managed-by: quota-enforcer
+      validate:
+        message: >-
+          hostPort is not allowed. Use NodePort or LoadBalancer services instead.
+        pattern:
+          spec:
+            containers:
+              - =(ports):
+                  - =(hostPort): "0"
+            =(initContainers):
+              - =(ports):
+                  - =(hostPort): "0"
